@@ -46,7 +46,7 @@ not this weekend (M1 or release gate). Result field: `m0_results/<id>.json` (`au
 R-1, R-2, R-4, R-6 are release gates owned by T7 (`sae bench`, procedures in [`bench/README.md`](../bench/README.md));
 none has run. They are not part of M0; their UNVERIFIED inputs are X-12..X-14 in table C.
 
-## B. Assumptions A-01..A-46
+## B. Assumptions A-01..A-49, A-55
 
 | Id | Assumption | Test | Evidence to collect | Fallback |
 |---|---|---|---|---|

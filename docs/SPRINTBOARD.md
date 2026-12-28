@@ -125,7 +125,7 @@ determinism (`test_replay_chain.py`), CI-1 strategy match >= 0.90 (`test_ci1.py`
 property (`tests/unit/t4/test_single_tick_property.py`), proposal 038 contract (`tests/contract/test_proposal_038.py`).
 
 Deferred (marker `game`, env `SAE_GAME_*`, run on the Stellaris PC from `docs/handoff/GAME_PC_AGENT.md`):
-`docs/handoff/deferred/X2.md`, `X4.md`.
+`docs/handoff/deferred/X2.md`, `X3.md`, `X4.md`.
 
 ## 5. Validation backlog and M0 (needs the real game or saves)
 

@@ -52,7 +52,7 @@ they load C8 `env_layer` and exit 3 `extra_forbidden` on unknown `SAE_*` vars (v
 | 2 | X3 deferred run (game quit) | 25 min | `uv run python3 tools/game/run_deferred.py --list`, then `uv run python3 tools/game/run_deferred.py --out $out` (details: `docs/handoff/deferred/X3.md`). |
 | 3 | Other deferred files | per file | See the index below. |
 | 4 | M0-14 Ironman, then X3-G6 | 30 min | `uv run sae m0 --parser-exe $env:SAE_PARSER_EXE check M0-14 --save $env:SAE_GAME_IRONMAN_SAVE`, then `uv run sae m0 record M0-14`, then the X3-G6 command in `docs/handoff/deferred/X3.md`. |
-| 5 | Stretch, only if time allows: M0-12, M0-13, R-1..R-6 | rest | See references. |
+| 5 | M0-12 (core), then stretch if time allows: M0-13, R-1..R-6 | rest | See references. |
 
 ## 6. Deferred index (never hard-code)
 
@@ -69,7 +69,7 @@ write their files in parallel with this one. Generic row for those ids in the re
 | Ids | Source | Where to record |
 |---|---|---|
 | M0-1..M0-14 | `docs/m0_checklist.md` section A (command column: `sae m0 check/record <id>`, pass rule: "pass" column) | `sae m0 record <id>` plus the template row |
-| A-01..A-46 | `docs/m0_checklist.md` section B | template notes column; `sae m0` output |
+| A-01..A-49, A-55 | `docs/m0_checklist.md` section B | template notes column; `sae m0` output |
 | R-1..R-6 | `bench/README.md` (commands `uv run sae bench overhead/stutter/script-cost/bus ...`) | template R rows plus the CSVs it names |
 | V-1..V-5 | `docs/TEAM_PLAN.md` "Validation backlog" (V-3/V-5 via X3-G9/G11; V-1 via X4) | template V rows |
 

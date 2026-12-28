@@ -21,6 +21,7 @@ Result: `pass`, `fail`, `skip` (input missing) or `not run`.
 | M0-5 | | | |
 | M0-6 | | | |
 | M0-11 | | | |
+| M0-12 | | | |
 | M0-14 (stretch) | | | |
 
 ## X3 deferred (docs/handoff/deferred/X3.md)
