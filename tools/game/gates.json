@@ -798,9 +798,9 @@
    "SAE_GAME_SAVES_DIR"
   ],
   "owner_play": true,
-  "owner_instruction": "Set autosaves to monthly, play 1 month, pause, set SAE_GAME_SAVES_DIR; compare the printed fields with the UI and note the save folder name (A-46).",
+  "owner_instruction": "Set autosaves to monthly, play 1 month, pause, set SAE_GAME_SAVES_DIR; compare the printed fields with the UI and note the save folder name (A-46). Then, on a COPY of your largest save, note text bytes, peak commit and the largest entry span, and compare the bench cpu_s with the daemon's parse_cpu_s. Exact steps: sae m0 steps M0-11.",
   "judged": true,
-  "question": "Does the autosave parse (exit 0, valid C4, wall <= 3 s) with fields matching the UI?",
+  "question": "Does the autosave parse (exit 0, valid C4, wall <= 3 s) with fields matching the UI, and do bench and daemon parse CPU agree within 10 percent?",
   "evidence": [
    {
     "key": "fields_match_ui",
@@ -813,6 +813,30 @@
    {
     "key": "save_size_mb",
     "label": "autosave size in MB"
+   },
+   {
+    "key": "largest_save_text_bytes",
+    "label": "largest save (a copy): text bytes"
+   },
+   {
+    "key": "largest_save_peak_commit_bytes",
+    "label": "largest save (a copy): parser peak commit in bytes"
+   },
+   {
+    "key": "largest_save_max_entry_span_bytes",
+    "label": "largest save (a copy): largest single entry span in bytes"
+   },
+   {
+    "key": "bench_cpu_s",
+    "label": "bench cpu_s on that save"
+   },
+   {
+    "key": "daemon_parse_cpu_s",
+    "label": "daemon parse_cpu_s on that save"
+   },
+   {
+    "key": "game_process_name",
+    "label": "game process name in Task Manager"
    }
   ],
   "assumptions": [
@@ -822,7 +846,8 @@
    "A-30",
    "A-34",
    "A-36",
-   "A-46"
+   "A-46",
+   "A-47"
   ],
   "hardware": "one_pc",
   "windows_only": false,
@@ -843,7 +868,7 @@
   },
   "inputs": [],
   "owner_play": true,
-  "owner_instruction": "On a late-game save time 12 game months mod off vs on and note game RAM, the Pages Input/sec counter and the process name.",
+  "owner_instruction": "On a late-game save time 12 game months mod off vs on and note game RAM, the Pages Input/sec counter and the process name. With the daemon running, note its private bytes and rss (p95).",
   "judged": true,
   "question": "Does the mod cost 1 percent or less of seconds per game year?",
   "evidence": [
@@ -862,6 +887,14 @@
    {
     "key": "process_name",
     "label": "game process name in Task Manager"
+   },
+   {
+    "key": "daemon_private_bytes",
+    "label": "daemon private bytes, p95 over the session"
+   },
+   {
+    "key": "daemon_rss_bytes",
+    "label": "daemon rss bytes, p95 over the session"
    }
   ],
   "assumptions": [
@@ -869,12 +902,14 @@
    "A-29",
    "A-43",
    "A-44",
-   "A-45"
+   "A-45",
+   "A-48",
+   "A-49"
   ],
   "hardware": "one_pc",
   "windows_only": false,
   "pending_source": null,
-  "priority": "stretch",
+  "priority": "core",
   "milestone_later": false,
   "deferred_id": null
  },

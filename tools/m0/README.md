@@ -74,7 +74,7 @@ and M0-6 need one.
 |---|---|---|
 | 8 | M0-11 parse | monthly autosaves on (A-24, UNVERIFIED); `sae m0 check M0-11 --save "<autosave>"`; compare with the UI; `sae m0 record M0-11 ...` |
 | 9 | M0-8 A/B | load `m0_8_base` from step 6 (Stellaris has no seed field, UNVERIFIED); game B: load, econ=military via the M0-6 procedure, APPLIED ack, console `observe`, 15 years at fastest speed (overnight); game A on Sunday morning: load, `observe`, 15 years. One game at a time |
-| 10 | M0-12 baseline (stretch) | 12 months mod off vs on on your real save; `sae m0 record M0-12 ...` |
+| 10 | M0-12 baseline (core) | 12 months mod off vs on on your real save; `sae m0 record M0-12 ...` |
 
 ## Sunday (≈ 4 h)
 
