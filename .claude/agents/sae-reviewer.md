@@ -29,3 +29,5 @@ Write the full review to the path the order gives (at most 900 words): verdict (
 changes required), numbered findings with file:line, severity (blocker, major, minor, nit), kind (SEMANTIC = code
 or contract behaviour, TEXT = wording only) and the fix. Hand back at most 200 words: verdict, counts by severity,
 the blockers in one line each, the review path, one next action.
+
+When `.sae-dev/enabled` exists, report progress by running `python3 tools/devdash/dd.py emit --source sae-reviewer --kind start --ref WO-ID "one-line summary"` at the start; use `--kind progress` at each milestone and `--kind done` at the end.

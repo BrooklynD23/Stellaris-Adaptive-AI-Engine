@@ -32,3 +32,5 @@ numbered blocking changes each with the exact fix and a kind (SEMANTIC = changes
 a threshold, or a safety, fog or data-loss property; TEXT = wording, numbering, cross-references), then
 non-blocking items, then a two-sentence bottom line. Hand back at most 200 words: verdict, the blocking items in
 one line each with their kind, the review path, one next action. Targeted checks only; never the full test suite.
+
+When `.sae-dev/enabled` exists, report progress by running `python3 tools/devdash/dd.py emit --source sae-adversary --kind start --ref WO-ID "one-line summary"` at the start; use `--kind progress` at each milestone and `--kind done` at the end.

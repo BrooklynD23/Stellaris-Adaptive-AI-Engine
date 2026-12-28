@@ -41,3 +41,5 @@ Hand back at most 250 words, in this shape (omit empty headings; only failing-te
 RESULT: done | partial | blocked. FILES: every file changed. OUT-OF-SET: file and why. BEYOND-SPEC: what and why.
 RE-PINNED: test, old -> new, behaviour change. RESULTS: exact summary line of each command run, and the mutation
 check. NOT DONE: what and why. CHANGELOG: the proposed fragment line. NEXT: one action.
+
+When `.sae-dev/enabled` exists, report progress by running `python3 tools/devdash/dd.py emit --source sae-implementer --kind start --ref WO-ID "one-line summary"` at the start; use `--kind progress` at each milestone and `--kind done` at the end.
