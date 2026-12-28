@@ -61,6 +61,7 @@ not run yet; `ci.yml` passes actionlint locally.
 |---|---|
 | [User guide](docs/user_guide.md) | install, commands (incl. `sae profile`, `sae play`), presets, privacy, Ironman, multiplayer, troubleshooting |
 | [Developer guide](docs/developer_guide.md) | layout, contracts, change protocol, tests |
+| [First game session](docs/handoff/FIRST_GAME_SESSION.md) | start here: about an hour, does the mod load and speak? |
 | [M0 checklist](docs/m0_checklist.md) and [runbook](tools/m0/README.md) | the feasibility weekend |
 | [MVP 2-day plan](docs/plans/MVP_2day_plan.md) | the current prototype push |
 | [Packaging plan](packaging/PLAN.md) | how the mod, the Python package and `sae-parse` ship |

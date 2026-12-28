@@ -1,8 +1,8 @@
 # SAE sprintboard (master progress document)
 
 Single place to check progress. Ask "check the sprintboard" and the agent reads this file, verifies it against
-git and the status files, and reports drift. **Last verified: 2026-11-21 at commit `a0d87c9`**
-(branch `feat/opt-wave-a1`, PR #5, base `feat/x2-m0-field-kit`, stacked on PR #4).
+git and the status files, and reports drift. **Last verified: 2026-12-28 at `main` `f9b0a4c`**
+(PR #1 to #6 are all merged; no pull request is open).
 
 Nothing here has run in the real game. Every Stellaris script, console and save behaviour is **UNVERIFIED** until
 M0 (`docs/m0_checklist.md`). All measured numbers are synthetic data only.
@@ -16,14 +16,17 @@ designed, no code · NOT STARTED · BLOCKED = needs the game or the maintainer.
 |---|---|---|
 | Wave 0 contracts C1-C10 | DONE | `contracts/`, `contracts/CHANGES.md` |
 | Teams T1-T9 (MVP, game-free) | DONE | `docs/status/T*.md` |
-| X2 M0 field kit | DONE (not run on Windows) | `docs/plans/X2_field_kit_plan.md` |
+| X2 M0 field kit | DONE, merged (PR #4, `f08681f`); not run on a game PC | `docs/status/ARCHITECTURE_alignment_review_4.md` |
+| X3 game-test harness | DONE, merged (PR #3); one real-save run on 23 November, 4 gates failed | `docs/handoff/deferred/X3.md` |
+| Dev dashboard | DONE, merged (PR #6) | `docs/status/DEVDASH_alignment_review.md` |
 | X4 tune, gate, policy scaffold | DONE (game checks deferred) | `docs/status/T9.md`, `docs/handoff/deferred/X4.md` |
-| Opt wave A1 | DONE, IN REVIEW (PR #5) | `docs/status/opt_wave_A1_result_review.md` |
-| Opt waves 1-2 | DONE, IN REVIEW (PR #5) | `docs/status/opt_w12_*_review.md` |
-| Opt wave 1.5 | DONE with follow-ups, IN REVIEW (PR #5) | `docs/status/opt_wave_1_5_*.md` |
+| Opt wave A1 | DONE, merged (PR #5, `f9b0a4c`) | `docs/status/opt_wave_A1_result_review.md` |
+| Opt waves 1-2 | DONE, merged (PR #5) | `docs/status/opt_w12_*_review.md` |
+| Opt wave 1.5 | DONE with follow-ups, merged (PR #5) | `docs/status/opt_wave_1_5_*.md` |
 | Opt wave 3 (campaign memory) | PLANNED, design reviewed | `docs/plans/opt/W3_DESIGN.md`, `docs/status/opt_w3_design_review.md` |
 | Opt wave 4 (scale-free reward) | NOT STARTED | `docs/plans/opt/IMPLEMENTATION_WAVES.md` |
-| M0 weekend (real game) | BLOCKED, needs Stellaris | `docs/m0_checklist.md` |
+| M0 first session (real game) | NEXT, needs the maintainer and Stellaris | `docs/handoff/FIRST_GAME_SESSION.md` |
+| M0 weekend (real game) | BLOCKED, needs the first session | `docs/m0_checklist.md` |
 | Validation backlog V-1..V-5 | BLOCKED, needs real saves or the game | `docs/TEAM_PLAN.md` |
 
 ## 2. Waves
@@ -35,7 +38,7 @@ Plan: `docs/plans/opt/IMPLEMENTATION_WAVES.md` (rev 2, 80.5 h total). Each wave:
 |---|---|---|---|---|
 | A1 | fsync gating, parse peak commit, `sae play` stdin | n/a | DONE, commit `32004eb` | proposal 030, C4 v1.1, parser 0.1.1 |
 | 1 | Demo v1: faster reaction, faster tools (W1-A0, W1-1..W1-9) | 23.5 | DONE, commit `bf2e56b` | proposals 031-033; `DEMO_V1_NUMBERS.md` |
-| 2 | Truthful telemetry + M0 kit (W2-A0, W2-1..W2-5) | 18.5 | DONE, commit `bf2e56b` | proposals 034-035; W2-6 CI kit rebuild PENDING (needs push and approval) |
+| 2 | Truthful telemetry + M0 kit (W2-A0, W2-1..W2-5) | 18.5 | DONE, commit `bf2e56b` | proposals 034-035; W2-6 CI kit rebuild done by `ci` on `main` |
 | 1.5 | Single-tick false-confidence fixes | n/a | DONE with follow-ups, commits `162df53`, `a0d87c9` | below |
 | 3 | Campaign memory (carry), W3-A0, W3-1b, W3-1..W3-5 | 26 | PLANNED | proposal 036 (C10 v1.5, C8 v1.9); goldens captured on the merged 1-2 + 1.5 commit |
 | 4 | Scale-free outcome metrics, W4-A0, W4-1..W4-4 | 12.5 | NOT STARTED | proposal 037 (C10 v1.6); after W3-4 |
@@ -71,7 +74,7 @@ Measured (`tools/bench/fog_adversarial_measure.py`, 40 runs per row, synth, unif
 | 4 | How often a real balanced player has fewer than 3 frontier systems (thin-border lock risk) | T4, Wave 3 | `DEMO_V1_NUMBERS.md` |
 | 5 | A-55 kit step in M0-11 (war screen vs save `attackers` / `defenders`) | T8 | `docs/m0_checklist.md` |
 | 6 | Partial-flicker measure with differing observer values (Fable probe: 0.78-0.91 kept) | T7 | `DEMO_V1_NUMBERS.md` |
-| 7 | PR #5: Windows CI job result; retarget base to `main` after PR #4 merges | maintainer | GitHub |
+| 7 | Kit `git_sha` in `doctor.txt`, Windows peak-commit label, `SAE_PYTEST_TIMEOUT` in the hook | T8 | `docs/status/ARCHITECTURE_alignment_review_4.md` |
 
 ## 3. Components and features
 

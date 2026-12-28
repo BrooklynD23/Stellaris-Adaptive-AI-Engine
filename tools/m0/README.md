@@ -8,6 +8,9 @@ with your paths filled in.
 folder.** You start the game, copy files and type console commands yourself; `sae m0` stages files under
 `m0_results/stage/` and reads the evidence you produce.
 
+First time? Do the one-hour [first game session](../../docs/handoff/FIRST_GAME_SESSION.md) (in the repository) before
+this runbook.
+
 ## Field kit (no dev environment)
 
 For a PC with the game but no dev tools. Nothing here has run against the real game; every game behaviour below
