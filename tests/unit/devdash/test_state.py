@@ -118,11 +118,12 @@ def test_gate_status_precedence(tmp_path: Path, dev: Path) -> None:
     snap = _snap(tmp_path, dev)
     assert _gate(snap, "R-1")["status"] == "hardware"
     assert _gate(snap, "X4-G0")["status"] == "later"
-    assert _gate(snap, "X2-G1")["status"] == "waiting"
+    assert _gate(snap, "X2-G1")["status"] == "todo"
     assert _gate(snap, "X3-G4")["status"] == "todo"
     dev.mkdir(parents=True, exist_ok=True)
     (dev / "env.json").write_text(json.dumps({"windows_uv": False}), encoding="utf-8")
     assert _gate(_snap(tmp_path, dev), "X3-G4")["status"] == "setup"
+    assert _gate(_snap(tmp_path, dev), "X2-G1")["status"] == "setup"  # Windows only since PR #4 defined it
     (dev / "env.json").write_text(json.dumps({"windows_uv": True}), encoding="utf-8")
     assert _gate(_snap(tmp_path, dev), "X3-G4")["status"] == "todo"
 
