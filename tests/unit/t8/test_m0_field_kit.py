@@ -259,3 +259,38 @@ def test_kit_dir_default_and_repo_fill(tmp_path: Path, monkeypatch: pytest.Monke
                      "steps", "M0-11"])
     out = capsys.readouterr().out
     assert code == 0 and f"{kit}/parser" in out and "bundled in the field kit" in out and "{" not in out
+
+
+def test_pack_scrubs_windows_profile_paths_from_another_login(tmp_path: Path) -> None:
+    """Under WSL the login and home are Linux ones, but the paths hold the Windows user name."""
+    res = tmp_path / "res"
+    res.mkdir()
+    paths = [r"/mnt/c/Users/WinJane/OneDrive/Documents", r"D:\Users\Win Jane\Documents", "c:/users/WINJANE/x",
+             r"C:\Users\O'WinJane\x"]
+    (res / "doctor.txt").write_text("".join(f"PASS  user-dir  {p}\n" for p in paths))
+    (res / "M0-14.json").write_text(json.dumps({"auto": {"evidence": {"ironman_save": paths}}}))
+    (res / "M0-4.tail.jsonl").write_text("".join(json.dumps({"x": p}) + "\n" for p in paths))
+    out = tmp_path / "o.zip"
+    pack.build_zip(res, out, home=Path("/home/dev"), user="dev")
+    zf = zipfile.ZipFile(out)
+    for name in zf.namelist():
+        text = zf.read(name).decode()
+        assert "jane" not in text.lower(), (name, text)
+        assert text.count("~") == len(paths), (name, text)
+
+
+def test_pack_redacts_empire_names_that_hold_quotes(tmp_path: Path) -> None:
+    res = tmp_path / "res"
+    res.mkdir()
+    line = 'SAE|v1|SNAP|2200.02.01|sid=1|name=The "Quoted" Janeites'
+    (res / "M0-3.json").write_text(json.dumps({"auto": {"evidence": {"bad_lines": [line]}}}))
+    (res / "M0-4.tail.jsonl").write_text(json.dumps({"line": line, "t": 1}) + "\n")
+    (res / "m0_results.md").write_text(line + "\nnext line\n")
+    out = tmp_path / "o.zip"
+    pack.build_zip(res, out, home=tmp_path / "h", user="")
+    zf = zipfile.ZipFile(out)
+    for name in zf.namelist():
+        text = zf.read(name).decode()
+        assert "Quoted" not in text and "Janeites" not in text, (name, text)
+    assert json.loads(zf.read("M0-4.tail.jsonl"))["t"] == 1
+    assert "next line" in zf.read("m0_results.md").decode()

@@ -17,7 +17,19 @@ from typing import Any
 from sae.m0.results import ENV_FILE, STAGE_FILE, SUMMARY_FILE
 
 _TEXT_FILES = ("M0-4.tail.jsonl", SUMMARY_FILE, "doctor.txt")
-_NAME_RE = re.compile(r'name=[^"\n]*')
+# An empire name may hold quotes, so in plain text it runs to the end of the line. In a JSON line it ends at the
+# first quote that is not escaped.
+_NAME_RE = re.compile(r"name=[^\n]*")
+_NAME_JSONL_RE = re.compile(r'name=(?:\\.|[^"\\\n])*')
+# Windows profile folders: under WSL the login and home are Linux ones, so ``_scrubber`` does not know this name.
+# The dev dashboard's ``scrub_winhome`` has the same rule; src/sae may not import it, so change both together.
+_SEP = r"(?:\\\\|[\\/])"
+_BAD = r"/\\\s\"<>|:*?'"
+_WORD = rf"[^{_BAD}]+(?:'+[^{_BAD}]+)*"
+_PROFILE = rf"(?:{_WORD}(?: +{_WORD})*(?=[/\\\"'\r]|$)|{_WORD})"
+_WINHOME_RE = re.compile(
+    rf"/mnt/[a-z]/users/{_PROFILE}|[a-z]:{_SEP}users{_SEP}{_PROFILE}", re.IGNORECASE | re.MULTILINE
+)
 _SAVE_RE = re.compile(r'(save games[\\/]+)[^\\/"\'\n]+', re.IGNORECASE)
 _DETAIL_MAX = 200
 MIN_USER_LEN = 3
@@ -42,8 +54,9 @@ def _scrubber(home: Path, user: str) -> re.Pattern[str]:
     return re.compile("|".join(parts) or r"(?!x)x", re.IGNORECASE)
 
 
-def _clean(text: str, scrub: re.Pattern[str]) -> str:
-    return _SAVE_RE.sub(r"\1<redacted>", _NAME_RE.sub("name=<redacted>", scrub.sub("~", text)))
+def _clean(text: str, scrub: re.Pattern[str], name_re: re.Pattern[str] = _NAME_RE) -> str:
+    text = scrub.sub("~", _WINHOME_RE.sub("~", text))
+    return _SAVE_RE.sub(r"\1<redacted>", name_re.sub("name=<redacted>", text))
 
 
 def _trim_evidence(ev: dict[str, Any]) -> None:
@@ -113,7 +126,10 @@ def build_zip(
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for p in files:
             raw = p.read_text(encoding="utf-8", errors="replace")
-            text = _redact_json(raw, scrub) if p.suffix == ".json" else _clean(raw, scrub)
+            if p.suffix == ".json":
+                text = _redact_json(raw, scrub)
+            else:
+                text = _clean(raw, scrub, _NAME_JSONL_RE if p.suffix == ".jsonl" else _NAME_RE)
             data = text.encode("utf-8")
             zf.writestr(p.name, data)
             manifest.append((p.name, len(data)))

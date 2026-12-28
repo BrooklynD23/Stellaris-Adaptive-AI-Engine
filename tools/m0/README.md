@@ -17,9 +17,10 @@ is UNVERIFIED until M0 proves it.
    download the artifact `sae-m0-field-kit-windows`. The artifact is not built for pull requests.
 2. Unzip it to a folder outside `Documents\Paradox Interactive` and outside the Stellaris install.
 3. Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1`. It downloads, from these hosts only:
-   - uv (zip, SHA-256 pinned in the script) from `github.com/astral-sh/uv`
-   - CPython 3.12, only if no Python >= 3.11 is found, from `github.com/astral-sh/python-build-standalone`
-   - `pydantic` and `psutil` from `pypi.org`
+   - uv (zip, SHA-256 pinned in the script), only if uv is not installed, from `github.com/astral-sh/uv`
+   - CPython 3.12, unless uv already manages one, from `github.com/astral-sh/python-build-standalone`
+   - `pydantic` and `psutil`, at the versions in `constraints.txt`, from `pypi.org` and `files.pythonhosted.org`
+   - GitHub serves its files from `objects.githubusercontent.com` and `release-assets.githubusercontent.com`
 
    It lists these and asks `Continue? [y/N]` before downloading anything. `-DryRun` prints the plan and changes
    nothing. If Windows SmartScreen blocks the script, right-click the zip → Properties → Unblock before

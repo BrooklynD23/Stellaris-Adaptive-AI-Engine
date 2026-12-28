@@ -964,20 +964,20 @@
  {
   "id": "X2-G1",
   "stage": "x2",
-  "title": "X2 gate 1 (pending PR #4)",
+  "title": "field kit installs on a clean Windows PC without admin",
   "runner": {
    "kind": "none"
   },
   "inputs": [],
   "owner_play": false,
-  "owner_instruction": "Pending: X2 gate definitions land with PR #4; nothing to run yet.",
+  "owner_instruction": "Download the sae-m0-field-kit-windows artifact, unzip it outside every Stellaris folder and run setup.ps1. Steps: docs/handoff/deferred/X2.md.",
   "judged": false,
   "question": "",
   "evidence": [],
   "assumptions": [],
   "hardware": "one_pc",
-  "windows_only": false,
-  "pending_source": "PR #4",
+  "windows_only": true,
+  "pending_source": null,
   "priority": "stretch",
   "milestone_later": false,
   "deferred_id": null
@@ -985,20 +985,20 @@
  {
   "id": "X2-G2",
   "stage": "x2",
-  "title": "X2 gate 2 (pending PR #4)",
+  "title": "sae m0 doctor finds the real game folders",
   "runner": {
    "kind": "none"
   },
   "inputs": [],
   "owner_play": false,
-  "owner_instruction": "Pending: X2 gate definitions land with PR #4; nothing to run yet.",
+  "owner_instruction": "From the unzipped kit run: sae m0 doctor. Steps: docs/handoff/deferred/X2.md.",
   "judged": false,
   "question": "",
   "evidence": [],
   "assumptions": [],
   "hardware": "one_pc",
-  "windows_only": false,
-  "pending_source": "PR #4",
+  "windows_only": true,
+  "pending_source": null,
   "priority": "stretch",
   "milestone_later": false,
   "deferred_id": null
@@ -1006,20 +1006,20 @@
  {
   "id": "X2-G3",
   "stage": "x2",
-  "title": "X2 gate 3 (pending PR #4)",
+  "title": "the sae m0 pack zip holds no player data",
   "runner": {
    "kind": "none"
   },
   "inputs": [],
   "owner_play": false,
-  "owner_instruction": "Pending: X2 gate definitions land with PR #4; nothing to run yet.",
+  "owner_instruction": "After the M0 session run sae m0 pack and look inside the zip. Steps: docs/handoff/deferred/X2.md.",
   "judged": false,
   "question": "",
   "evidence": [],
   "assumptions": [],
   "hardware": "one_pc",
-  "windows_only": false,
-  "pending_source": "PR #4",
+  "windows_only": true,
+  "pending_source": null,
   "priority": "stretch",
   "milestone_later": false,
   "deferred_id": null
