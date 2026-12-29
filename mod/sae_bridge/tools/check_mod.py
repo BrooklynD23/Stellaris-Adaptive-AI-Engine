@@ -60,6 +60,14 @@ DIR_RULES: dict[tuple[str, ...], frozenset[str]] = {
     ("common", "ai_budget"): _A({"A-21"}),
     ("common", "script_values"): _A({"A-22"}),
 }
+#: names written from memory once that are in no published game list (regex, folder it applies to or None, real name)
+BAD_NAMES: list[tuple[re.Pattern[str], tuple[str, ...] | None, str]] = [
+    (re.compile(r"\bused_naval_capacity\b"), None, "used_naval_capacity_integer"),
+    (re.compile(r"\bnum_wars\b"), None, "count_war"),
+    (re.compile(r"\bcategory\s*=\s*buildings\b"), ("common", "ai_budget"), "category = planets"),
+    (re.compile(r"\bcategory\s*=\s*colonization\b"), ("common", "ai_budget"), "category = colonies"),
+    (re.compile(r"\bfraction\s*="), ("common", "ai_budget"), "weight = { ... }"),
+]
 ENTRY_RE = re.compile(r"\w+\s*=\s*\{")
 SAMPLES = {
     "sae_sid": "3",
@@ -489,6 +497,17 @@ def check_risky(root: Path) -> list[Failure]:
     return out
 
 
+def check_names(root: Path) -> list[Failure]:
+    """Check 4c: no name known to be missing from the game's own trigger lists and budget scripts."""
+    out: list[Failure] = []
+    for p in script_files(root):
+        for n, code in code_lines(p):
+            for rx, folder, real in BAD_NAMES:
+                if (folder is None or p.relative_to(root).parts[:2] == folder) and (m := rx.search(code)):
+                    out.append(Failure(rel(root, p), n, "names", f"{m.group()} is not a name the game has; use {real}"))
+    return out
+
+
 def tag_ids(lines: list[str], i: int) -> set[str]:
     """A-ids of tags on line ``i`` and in the contiguous comment block directly above it."""
     found = {m.group(1) for m in [TAG_RE.search(lines[i])] if m}
@@ -533,7 +552,8 @@ def run(root: Path, write: bool = False) -> tuple[list[Failure], str]:
     """Run every check. Returns (failures, summary line)."""
     tags, tag_fails = collect_tags(root)
     tpl_fails, n_tpl = check_templates(root)
-    fails = [*check_braces(root), *tpl_fails, *check_c2vars(root), *check_calls(root), *tag_fails, *check_risky(root)]
+    fails = [*check_braces(root), *tpl_fails, *check_c2vars(root), *check_calls(root), *tag_fails, *check_risky(root),
+             *check_names(root)]
     md, target = generate_md(tags), root / "UNVERIFIED.md"
     if write:
         target.write_text(md, encoding="utf-8", newline="\n")

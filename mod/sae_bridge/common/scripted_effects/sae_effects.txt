@@ -208,11 +208,11 @@ sae_export_stats = {
   # UNVERIFIED(A-38, M0-5): export_trigger_value_to_variable with this trigger name exports the stat | fallback: omit the stat key from SNAP/PLYR; engine uses autosave values
   export_trigger_value_to_variable = { trigger = fleet_power variable = sae_s_fleet }
   # UNVERIFIED(A-38, M0-5): export_trigger_value_to_variable with this trigger name exports the stat | fallback: omit the stat key from SNAP/PLYR; engine uses autosave values
-  export_trigger_value_to_variable = { trigger = used_naval_capacity variable = sae_s_navcap_used }
+  export_trigger_value_to_variable = { trigger = used_naval_capacity_integer variable = sae_s_navcap_used }
   # UNVERIFIED(A-38, M0-5): export_trigger_value_to_variable with this trigger name exports the stat | fallback: omit the stat key from SNAP/PLYR; engine uses autosave values
   export_trigger_value_to_variable = { trigger = max_naval_capacity variable = sae_s_navcap }
   # UNVERIFIED(A-38, M0-5): export_trigger_value_to_variable with this trigger name exports the stat | fallback: omit the stat key from SNAP/PLYR; engine uses autosave values
-  export_trigger_value_to_variable = { trigger = num_wars variable = sae_s_wars }
+  export_trigger_value_to_variable = { trigger = count_war parameters = { limit = { always = yes } } variable = sae_s_wars }
 }
 
 # --- SEMANTICS 7 SNAP (managed AI)

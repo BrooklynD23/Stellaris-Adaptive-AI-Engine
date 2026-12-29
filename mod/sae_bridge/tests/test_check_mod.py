@@ -18,6 +18,7 @@ sys.modules["check_mod"] = cm
 SPEC.loader.exec_module(cm)
 
 EFFECTS = "common/scripted_effects/sae_effects.txt"
+BUDGETS = "common/ai_budget/sae_budgets.txt"
 
 
 @pytest.fixture()
@@ -237,6 +238,19 @@ def test_non_ascii_script(copy: Path) -> None:
 def test_missing_l_english(copy: Path) -> None:
     edit(copy, "localisation/english/sae_l_english.yml", "l_english:", "l_french:")
     assert "l_english:" in messages(copy)
+
+
+@pytest.mark.parametrize(("path", "good", "bad"), [
+    (EFFECTS, "trigger = used_naval_capacity_integer", "trigger = used_naval_capacity"),
+    (EFFECTS, "trigger = count_war", "trigger = num_wars"),
+    (BUDGETS, "category = planets", "category = buildings"),
+    (BUDGETS, "category = colonies", "category = colonization"),
+    (BUDGETS, "weight = { weight = 0.25 }", "fraction = { weight = 0.25 }"),
+])
+def test_names_the_game_does_not_have(copy: Path, path: str, good: str, bad: str) -> None:
+    """A name missing from the game's own lists would log errors or do nothing in play."""
+    edit(copy, path, good, bad, count=1)
+    assert "is not a name the game has" in messages(copy)
 
 
 def test_malformed_tag(copy: Path) -> None:
