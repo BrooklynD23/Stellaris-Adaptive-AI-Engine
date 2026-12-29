@@ -40,7 +40,7 @@ is UNVERIFIED until M0 proves it.
      `M0-4.tail.jsonl`)
    - the 5 numeric player-empire totals from M0-11/M0-14, empire names redacted
    - parser error text cut to 200 chars
-   - text you typed in `--note`, `--value`, `--playset`, `--machine`
+   - text you typed in `--note`, `--value`, `--playset`, `--plugins`, `--machine`
 
    Home path and Windows user name are scrubbed. It excludes the raw `game.log`, saves, `sae_in.ini` and bus files.
 7. Uninstall: `uv tool uninstall sae`; delete `sae-parse.exe` from the folder printed by `uv tool dir --bin`; delete
@@ -60,13 +60,25 @@ Steps below that start with `uv sync` or `uv run` are for a dev checkout.
 
 | # | Test | Command |
 |---|---|---|
-| 1 | header | `sae m0 init --game-version <v> --checksum <c> --starnet-build <id or vanilla> --playset "<mods>"` |
+| 1 | header | `sae m0 init --game-version <v> --checksum <c> --starnet-build <id or vanilla> --playset "<mods>" --plugins "<plugins or none>"` (with a plugin, also `--error-filter on\|off`) |
 | 2 | M0-1 StarNet hook | `sae m0 check M0-1 --starnet-dir "<workshop folder>"` |
-| 3 | M0-2 mod loads | `sae m0 stage M0-2`, copy by hand, launch, 1 month, quit, `sae m0 check M0-2` |
-| 4 | M0-3 log lines | 3 months, `sae m0 check M0-3`; save mid-month, reload, 1 month, check again; `sae m0 record M0-3 ...` |
+| 3 | M0-2 mod loads | `sae m0 stage M0-2`, copy by hand, launch, 1 month, quit, `sae m0 check M0-2`; the last line is the `MOD:` answer |
+| 4 | M0-3 log lines | 3 months, save, `sae m0 check M0-3`; save mid-month, reload, 1 month, check again; `sae m0 record M0-3 ...` |
 | 5 | M0-4 flush | `sae m0 tail --seconds 300` while playing; pause just after a month starts; Ctrl+C is fine; `sae m0 record M0-4 ...` |
 | 6 | M0-5 values | 12 months with an AI in contact; `sae m0 check M0-5` (prints managed sids, player sid, latest `m`); then **save as `m0_8_base` before M0-6** (the unflagged twin for M0-8) |
 | 7 | M0-6 run file | `sae m0 stage M0-6 --sid <s> --m <m> --target <player sid>`, copy, console `run sae_in.ini`, next month, `sae m0 check M0-6`; retry = stage again (seq bumps itself) |
+
+**The `MOD:` line.** `check M0-2` and `check M0-3` end with the same line, and `sae m0 summary` repeats the newer of
+the two, adding any non-pass verdict you recorded and an error filter recorded since. It reads: `MOD: ON`, `MOD: ON, with problems: ...`, `MOD: OFF, because the mod never spoke ...` or
+`MOD: UNKNOWN, because <log> was not found` (or `could not be read`).
+
+- M0-2 is INCONCLUSIVE, not a pass, when `game.log` holds no SAE line, or when the error filter is recorded as on.
+- M0-3 fails ("the mod went silent") when the newest save is 2 or more game months past the last heartbeat.
+  `--save "<file>"` picks another save. Only a save written this game session is judged (first `[HH:MM:SS]` stamp in
+  `game.log`, format UNVERIFIED). It is also not judged when an earlier heartbeat matches the save (a reload or a
+  second campaign). When not judged, the line ends `(silence check not done: <reason>)`.
+- Stellaris Performance Accelerator: the filter is off only if `error_log_dedup` and `scope_switch_err_dedup` in its
+  ini are both 0. The first is on by default.
 
 Meet another empire early (small galaxy, few empires): SAE only manages AIs in contact with you (A-32), and M0-5
 and M0-6 need one.

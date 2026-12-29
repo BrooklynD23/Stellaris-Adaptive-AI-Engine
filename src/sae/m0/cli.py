@@ -31,6 +31,18 @@ _MOD_FILE_LINES = ('name="SAE Adaptive Engine Bridge"', 'path="mod/sae_bridge"',
 _INSTALL_MARKERS = ("stellaris.exe", "launcher-settings.json")
 
 
+_INIT_HELP = {
+    "plugins": 'performance plugins in use, e.g. "none" or "Stellaris Multithreading 1.0.1"',
+    "error_filter": "whether a plugin drops repeated error.log lines",
+}
+_NO_PLUGIN = {"", "none", "no", "n/a", "-"}
+_FILTER_HELP = (
+    "--plugins names a plugin, so say --error-filter on|off (does it drop repeated error.log lines?). "
+    "Stellaris Performance Accelerator: look in its ini at error_log_dedup and scope_switch_err_dedup. "
+    "Both must be 0 to count as off; error_log_dedup is on by default."
+)
+
+
 class UsageError(Exception):
     """Bad arguments or an unsafe results folder (exit 2)."""
 
@@ -47,7 +59,10 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("steps", help="print the manual steps of one check").add_argument("check")
     init = sub.add_parser("init", help="record the session header")
     for key in results.ENV_KEYS:
-        init.add_argument(f"--{key.replace('_', '-')}", default="", required=key in {"game_version", "checksum"})
+        init.add_argument(
+            f"--{key.replace('_', '-')}", default="", required=key in {"game_version", "checksum"},
+            choices=("on", "off") if key == "error_filter" else None, help=_INIT_HELP.get(key),
+        )
     stage = sub.add_parser("stage", help="write a file for you to copy by hand (M0-2 .mod file, M0-6 sae_in.ini)")
     stage.add_argument("check", choices=["M0-2", "M0-6"])
     stage.add_argument("--sid", type=int, help="M0-6: managed AI sid (from a SNAP line)")
@@ -57,7 +72,7 @@ def _parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="judge the evidence of an automatic check")
     check.add_argument("check", choices=[c.id for c in CHECKS if c.auto])
     check.add_argument("--starnet-dir", type=Path, help="M0-1: StarNet Workshop folder")
-    check.add_argument("--save", type=Path, help="M0-11/M0-14: autosave to parse (read-only)")
+    check.add_argument("--save", type=Path, help="M0-3/M0-11/M0-14: save to read (read-only; M0-3 default: newest)")
     tail = sub.add_parser("tail", help="M0-4 timestamping tailer")
     tail.add_argument("--seconds", type=float, default=300.0)
     rec = sub.add_parser("record", help="record your verdict for a check")
@@ -129,6 +144,17 @@ def _stage(args: argparse.Namespace, res: Path, paths: ResolvedPaths) -> str:
             f"then: sae m0 check M0-6")
 
 
+def _error_log_verdict(res: Path, paths: ResolvedPaths) -> evidence.Verdict:
+    error_filter = str(results.load_env(res).get("error_filter", ""))
+    return evidence.check_error_log(paths.game_log.parent / "error.log", paths.game_log, error_filter=error_filter)
+
+
+def _log_channel_verdict(args: argparse.Namespace, paths: ResolvedPaths) -> evidence.Verdict:
+    return evidence.check_log_channel(
+        paths.game_log, parser_exe=paths.parser_exe, save_dir=paths.save_dir, save=args.save
+    )
+
+
 def _check(args: argparse.Namespace, res: Path, paths: ResolvedPaths) -> evidence.Verdict:
     cid = args.check
     if cid == "M0-1":
@@ -136,9 +162,9 @@ def _check(args: argparse.Namespace, res: Path, paths: ResolvedPaths) -> evidenc
             raise UsageError("M0-1 needs --starnet-dir")
         return evidence.check_starnet(args.starnet_dir)
     if cid == "M0-2":
-        return evidence.check_error_log(paths.game_log.parent / "error.log")
+        return _error_log_verdict(res, paths)
     if cid == "M0-3":
-        return evidence.check_log_channel(paths.game_log)
+        return _log_channel_verdict(args, paths)
     if cid == "M0-4":
         raise UsageError("M0-4 is judged by `sae m0 tail` and `sae m0 record M0-4`")
     if cid == "M0-5":
@@ -153,10 +179,14 @@ def _check(args: argparse.Namespace, res: Path, paths: ResolvedPaths) -> evidenc
     return evidence.check_parse(paths.parser_exe, args.save, want_ironman=cid == "M0-14")
 
 
-def _store(res: Path, cid: str, verdict: evidence.Verdict, keep: dict[str, object] | None = None) -> str:
+def _store(
+    res: Path, cid: str, verdict: evidence.Verdict, keep: dict[str, object] | None = None,
+    mod: evidence.ModState | None = None,
+) -> str:
     ev = {**(keep or {}), **verdict.evidence}
-    path = results.save_auto(res, cid, verdict.status, ev, list(verdict.notes))
-    return "\n".join([f"{cid}: {verdict.status.upper()}", *[f"  {n}" for n in verdict.notes], f"  saved {path}"])
+    path = results.save_auto(res, cid, verdict.status, ev, list(verdict.notes), mod)
+    lines = [f"{cid}: {verdict.status.upper()}", *[f"  {n}" for n in verdict.notes], f"  saved {path}"]
+    return "\n".join(lines + ([mod.line()] if mod else []))
 
 
 def _run(args: argparse.Namespace) -> str:
@@ -171,13 +201,23 @@ def _run(args: argparse.Namespace) -> str:
         return _steps(BY_ID[args.check], paths, res, _kit_dir(args))
     if args.cmd == "init":
         env = {k: getattr(args, k) for k in results.ENV_KEYS}
+        if env["plugins"].strip().lower() not in _NO_PLUGIN and not env["error_filter"]:
+            raise UsageError(_FILTER_HELP)
         return f"saved {results.save_env(res, env)}"
     if args.cmd == "stage":
         return _stage(args, res, paths)
     if args.cmd == "check":
         stage = results.load_stage(res) if args.check == "M0-6" else {}
         keep = {k: v for k, v in stage.items() if k.startswith("staged_")}
-        return _store(res, args.check, _check(args, res, paths), keep)
+        if args.check in {"M0-2", "M0-3"} and args.save is not None and not args.save.is_file():
+            raise UsageError(f"--save: file not found: {args.save}")
+        verdict = _check(args, res, paths)
+        mod = None
+        if args.check == "M0-2":
+            mod = evidence.mod_state(verdict, _log_channel_verdict(args, paths))
+        elif args.check == "M0-3":
+            mod = evidence.mod_state(_error_log_verdict(res, paths), verdict)
+        return _store(res, args.check, verdict, keep, mod)
     if args.cmd == "tail":
         res.mkdir(parents=True, exist_ok=True)
         with (res / "M0-4.tail.jsonl").open("a", encoding="utf-8") as tail_out:

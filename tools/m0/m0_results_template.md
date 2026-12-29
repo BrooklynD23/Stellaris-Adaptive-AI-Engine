@@ -7,13 +7,17 @@ you record by hand.
 - checksum: (main menu, bottom-left)
 - starnet_build: (Workshop id and update date, or "vanilla")
 - playset: (mods in load order)
+- plugins: (performance plugins and versions, or "none")
+- error_filter: (on or off: does a plugin drop repeated error.log lines?)
 - machine: (CPU, RAM, GPU, Windows version)
+
+MOD: (the last line of `sae m0 check M0-3`)
 
 | Check | Tier | Status (pass/fail/skip) | Evidence / values | Note |
 |---|---|---|---|---|
 | M0-1 | core | | hook files, supported_version | |
-| M0-2 | core | | error.log sae lines | |
-| M0-3 | core | | HELLO/HB counts, prefix, raw date, starnet_monthly, truncated_on_launch | |
+| M0-2 | core | | error.log sae lines; inconclusive if the mod never spoke or the error filter is on | |
+| M0-3 | core | | HELLO/HB counts, silence (last HB vs save date), prefix, raw date, starnet_monthly, truncated_on_launch | |
 | M0-4 | core | | batched polls, median s/month, paused_flush_s | |
 | M0-5 | core | | SNAP count, fleet vs UI | |
 | M0-6 | core | | ACK status/code, stutter, opinion modifier | |

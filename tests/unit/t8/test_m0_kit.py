@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import io
 import json
+import os
 import shlex
 import sys
 from pathlib import Path
@@ -44,7 +45,10 @@ def user_dir(tmp_path: Path) -> Path:
     _write(user / "logs" / "error.log", "[00:00:01] some vanilla error\n")
     _write(user / "mod" / "other.mod", 'name="other"\n')
     (user / "save games" / "empire").mkdir(parents=True)
-    (user / "save games" / "empire" / "autosave_2200.02.01.sav").write_bytes((FIXTURE / "save.sav").read_bytes())
+    save = user / "save games" / "empire" / "autosave_2200.02.01.sav"
+    save.write_bytes((FIXTURE / "save.sav").read_bytes())
+    # The fixture save (2231.04.01) is from another campaign: date it before GAME_LOG's session.
+    os.utime(save, (0, 0))
     return user
 
 
@@ -355,6 +359,7 @@ def test_partial_last_line_ignored(tmp_path: Path) -> None:
 
 def test_error_log_word_match(tmp_path: Path) -> None:
     err = _write(tmp_path / "error.log", "Unknown trigger in Caesar.txt\nPAUSE\n")
+    _write(tmp_path / "game.log", GAME_LOG)  # a PASS needs a mod that spoke
     assert evidence.check_error_log(err).status == "pass"
     _write(err, "Error: sae.0 event failed\n")
     assert evidence.check_error_log(err).status == "fail"

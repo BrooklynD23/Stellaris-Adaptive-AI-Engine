@@ -455,9 +455,9 @@
   },
   "inputs": [],
   "owner_play": true,
-  "owner_instruction": "Run sae m0 stage M0-2, copy the mod and .mod file by hand, enable sae_bridge last, start a new game, unpause one month and quit.",
+  "owner_instruction": "Run sae m0 stage M0-2, copy the mod and .mod file by hand, enable sae_bridge last, start a new game, unpause one month and quit. Record the session first: sae m0 init (with --plugins).",
   "judged": true,
-  "question": "Does sae_bridge load with zero error.log lines mentioning sae?",
+  "question": "Did the mod speak (MOD: ON) with zero error.log lines mentioning sae?",
   "evidence": [
    {
     "key": "error_log_sae_lines",
@@ -487,9 +487,9 @@
   },
   "inputs": [],
   "owner_play": true,
-  "owner_instruction": "New non-Ironman game, play 3 months, then save mid-month, reload, play 1 month; see sae m0 steps M0-3.",
+  "owner_instruction": "New non-Ironman game, play 3 months and save before checking; then save mid-month, reload, play 1 month and check again; see sae m0 steps M0-3.",
   "judged": true,
-  "question": "Do HELLO and HB lines reach game.log, parse, and arrive once per game month?",
+  "question": "Do HELLO and HB lines reach game.log, parse, arrive once per game month, and keep coming up to the newest save (no went-silent)?",
   "evidence": [
    {
     "key": "starnet_monthly",

@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from sae.m0.checks import CHECKS, GO_RULE
+from sae.m0.evidence import FILTER_PROBLEM, ModState
 
 ENV_FILE = "env.json"
 SUMMARY_FILE = "m0_results.md"
 STAGE_FILE = "M0-6.stage.json"
-ENV_KEYS = ("game_version", "checksum", "starnet_build", "playset", "machine")
+ENV_KEYS = ("game_version", "checksum", "starnet_build", "playset", "plugins", "error_filter", "machine")
 
 
 def _now() -> str:
@@ -57,10 +59,16 @@ def load_stage(results: Path) -> dict[str, Any]:
     return _read_json(path) if path.is_file() else {}
 
 
-def save_auto(results: Path, check_id: str, status: str, evidence: dict[str, object], notes: list[str]) -> Path:
-    """Store an automatic verdict; keeps any manual verdict already recorded."""
+def save_auto(
+    results: Path, check_id: str, status: str, evidence: dict[str, object], notes: list[str],
+    mod: ModState | None = None,
+) -> Path:
+    """Store an automatic verdict (with the live ON/OFF answer of that run); keeps any manual verdict."""
     old = load(results, check_id) or {}
-    data = {**old, "check": check_id, "auto": {"status": status, "evidence": evidence, "notes": notes, "at": _now()}}
+    auto = {"status": status, "evidence": evidence, "notes": notes, "at": _now()}
+    if mod is not None:
+        auto["mod"] = asdict(mod)
+    data = {**old, "check": check_id, "auto": auto}
     path = results / f"{check_id}.json"
     _write_json(path, data)
     return path
@@ -76,10 +84,38 @@ def save_manual(results: Path, check_id: str, status: str, note: str, values: di
 
 
 def save_env(results: Path, env: dict[str, str]) -> Path:
-    """Store the session header (game version, checksum, StarNet build, playset, machine)."""
+    """Store the session header (game version, checksum, StarNet build, playset, plugins, error filter, machine)."""
     path = results / ENV_FILE
     _write_json(path, {**env, "started": _now()})
     return path
+
+
+def load_env(results: Path) -> dict[str, Any]:
+    """The session header, or an empty dict. Older files lack the newer keys."""
+    path = results / ENV_FILE
+    return _read_json(path) if path.is_file() else {}
+
+
+def recorded_mod_line(results: Path) -> str:
+    """The ON/OFF line of the newer of M0-2 and M0-3, plus what has been recorded since.
+
+    Timestamps are to the second: on a tie the answer that is not a plain ON wins.
+    """
+    runs: list[tuple[str, bool, ModState]] = []
+    manual: list[str] = []
+    for check_id in ("M0-2", "M0-3"):
+        entry = load(results, check_id) or {}
+        auto = entry.get("auto", {})
+        if "mod" not in auto:  # never run, or recorded by an older kit
+            return "MOD: not checked yet"
+        mod = auto["mod"]
+        state = ModState(mod["fixed"], tuple(mod["problems"]), mod["unchecked"])
+        runs.append((auto["at"], state.line() != "MOD: ON", state))
+        if "manual" in entry and entry["manual"]["status"] != "pass":
+            manual.append(f"{check_id} recorded as {entry['manual']['status']}")
+    if load_env(results).get("error_filter") == "on":
+        manual.append(FILTER_PROBLEM)
+    return max(runs, key=lambda run: run[:2])[2].line(tuple(manual))
 
 
 def status_of(entry: dict[str, Any] | None) -> str:
@@ -116,10 +152,10 @@ def _cell(text: object) -> str:
 
 def render_summary(results: Path) -> str:
     """Render ``m0_results.md`` from ``env.json`` and every check's result file."""
-    env_path = results / ENV_FILE
-    env: dict[str, Any] = _read_json(env_path) if env_path.is_file() else {}
+    env = load_env(results)
     lines = ["# M0 results", ""]
     lines += [f"- {key}: {_cell(env.get(key, '(not recorded: sae m0 init)'))}" for key in ENV_KEYS]
+    lines += ["", recorded_mod_line(results)]
     lines += ["", "| Check | Tier | Status | Assumptions | Auto notes | Manual note / values |"]
     lines += ["|---|---|---|---|---|---|"]
     statuses: dict[str, str] = {}

@@ -11,7 +11,7 @@ Think of a radio check before a trip. We are not testing whether the engine play
 ## 1. Set up once (PC, game closed)
 
 1. Copy your `Documents\Paradox Interactive\Stellaris` folders `mod` and `save games` somewhere safe.
-2. On GitHub open **Actions → ci**, pick the latest green run on `main`, and download `sae-m0-field-kit-windows` (GitHub keeps it 30 days). Unzip it to a simple place such as `C:\sae-kit`, not inside a Stellaris folder.
+2. On GitHub open **Actions → ci**, pick the latest green run of the branch `feat/m0-on-off-verdict`, or a later run on `main` that includes it, and download `sae-m0-field-kit-windows` (GitHub keeps it 30 days). Do not use an older build: it has no `MOD:` line. Unzip it to a simple place such as `C:\sae-kit`, not inside a Stellaris folder.
 3. Open PowerShell and run:
    ```powershell
    cd C:\sae-kit
@@ -42,7 +42,7 @@ Why alone? If a light does not come on, you want one bulb on the circuit, not tw
 
 ## 3. Play a few months (about 10 minutes)
 
-1. Start the game. Write down the version and checksum from the main menu. SAE was written for 4.4.
+1. Start the game. Write down the version and checksum from the main menu. SAE was written for 4.4; a newer version is fine to try.
 2. In the settings, set autosave to **monthly**. In November it was every 6 months, and SAE needs monthly.
 3. Start a new game: single player, **not Ironman**, small galaxy. Any empire.
 4. Let at least 3 full months pass at normal speed, then save and quit to the desktop.
@@ -51,6 +51,21 @@ Do not start the game again before section 4: a new start is expected to clear t
 
 ## 4. Read the answer (game closed)
 
+First record the session. Put in what the main menu showed:
+```powershell
+sae m0 init --game-version "<version the menu shows>" --checksum "<checksum the menu shows>" --plugins none
+```
+Example only, with made-up values. Type what your menu shows:
+```powershell
+sae m0 init --game-version "4.6.2" --checksum "abcd" --plugins none
+```
+Example with a plugin:
+```powershell
+sae m0 init --game-version "4.6.2" --checksum "abcd" --plugins "Stellaris Multithreading 1.0.1" --error-filter off
+```
+If you use a performance plugin, give its name instead of `none` and add `--error-filter on` or `--error-filter off`: does it drop repeated lines from `error.log`? For Stellaris Performance Accelerator, "off" means both `error_log_dedup` and `scope_switch_err_dedup` are 0 in its ini (the first is on by default).
+
+Then run both checks:
 ```powershell
 sae m0 check M0-2
 ```
@@ -58,26 +73,28 @@ sae m0 check M0-2
 sae m0 check M0-3
 ```
 
-| M0-2 (errors) | M0-3 (messages) | What it means |
-|---|---|---|
-| PASS | PASS | **The mod is alive.** SAE has its first real-game proof |
-| PASS | FAIL, `0 HELLO, 0 HB, 0 malformed` | No message from the mod. Most likely it was not switched on, as in November, or this is the wrong Stellaris folder. Check section 2 once; if it repeats, send it back |
-| FAIL | anything | The game logged errors that mention SAE. If M0-3 is PASS, the mod still speaks. Send it back: a job for the agents |
-| PASS | FAIL, with any number above 0 | The mod speaks, but something in its messages is wrong. Send it back: also for the agents |
-| INCONCLUSIVE | INCONCLUSIVE | The logs were not found. Wrong Stellaris folder |
+**The last line of each is the answer.** Both print the same one.
 
-**M0-2 alone proves nothing.** It counts error lines, and a mod that is switched off makes no errors. A silent smoke alarm may only mean there is no battery. M0-3 is the real answer: `HELLO` is the mod saying it started, and `HB` is one heartbeat per game month.
+| Last line | What it means |
+|---|---|
+| `MOD: ON` | **The mod is alive.** SAE has its first real-game proof |
+| `MOD: ON (silence check not done: ...)` | The mod spoke and nothing is wrong, but the tool could not compare the log with your save. The reason is in the brackets. Send it back |
+| `MOD: ON, with problems: ...` | The mod speaks, but something is wrong: error lines, broken messages, it went quiet before your save, or a plugin hides errors. Send it back: a job for the agents |
+| `MOD: OFF, because the mod never spoke (no SAE line in game.log)` | Most likely it was not switched on, as in November, or this is the wrong Stellaris folder. Check section 2 once; if it repeats, send it back |
+| `MOD: UNKNOWN, because game.log was not found` (or `error.log`) | Wrong Stellaris folder |
+| `MOD: UNKNOWN, because game.log could not be read` (or `error.log`) | Another program is holding the file. Close the game and run the check again |
+
+Above that line each check shows `PASS`, `FAIL` or `INCONCLUSIVE`. M0-2 counts error lines, and a mod that is switched off makes none, so with a silent mod it says `INCONCLUSIVE`. A silent smoke alarm may only mean there is no battery. `HELLO` is the mod saying it started, and `HB` is one heartbeat per game month.
 
 ## 5. Send it back
 
-Fill in your version and checksum, then pack:
 ```powershell
-sae m0 init --game-version "4.4.6" --checksum "abcd"
+sae m0 summary
 ```
 ```powershell
 sae m0 pack
 ```
-The zip is in `C:\sae-kit`. It holds check results, dates and possibly a few short log excerpts. It leaves out your saves and the full game log. It is built to remove your Windows user name and empire names; open the zip and check before you share it.
+The zip is in `C:\sae-kit`. It holds check results, dates, what you typed and possibly a few short log excerpts. It leaves out your saves and the full game log. It is built to remove your Windows user name and empire names; open the zip and check before you share it.
 
 **Then stop.** A clear "no" is as useful as a "yes" here.
 
@@ -86,7 +103,7 @@ The zip is in `C:\sae-kit`. It holds check results, dates and possibly a few sho
 | You see | Try |
 |---|---|
 | "sae is not recognized" | Open a new PowerShell window (section 1, step 5). If it stays, run `setup.ps1` again and answer `y` to the PATH question |
-| A `user-dir` warning, or INCONCLUSIVE | Your Documents folder may be in OneDrive. Add the folder right after `m0`, every time: `sae m0 --user-dir "D:\OneDrive\Documents\Paradox Interactive\Stellaris" check M0-3` |
+| A `user-dir` warning, or `MOD: UNKNOWN` | Your Documents folder may be in OneDrive. Add the folder right after `m0`, every time: `sae m0 --user-dir "D:\OneDrive\Documents\Paradox Interactive\Stellaris" check M0-3` |
 | Windows blocks the script | Right-click the zip → Properties → Unblock, then unzip again |
 | The launcher does not show the mod | Both copies must be there: the folder `mod\sae_bridge` and the file `mod\sae_bridge.mod` next to it. If both are there, stop and send it back: the file's path form is UNVERIFIED (A-01) |
 | The game is newer than 4.4 | Carry on, and note the version. A failure may then come from the version, not the mod |

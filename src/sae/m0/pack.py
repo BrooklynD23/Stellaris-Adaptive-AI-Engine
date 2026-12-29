@@ -37,7 +37,7 @@ MIN_USER_LEN = 3
 NOTICE = (
     "This zip holds check verdicts, timings, record types and dates, the 5 numeric player-empire totals from "
     "M0-11/M0-14 with empire names redacted, parser error text cut to 200 chars, and any text you typed in "
-    "--note/--value/--playset/--machine, with the home path and user name scrubbed."
+    "--note/--value/--playset/--plugins/--machine, with the home path and user name scrubbed."
 )
 
 

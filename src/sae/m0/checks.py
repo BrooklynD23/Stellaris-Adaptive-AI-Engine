@@ -56,10 +56,15 @@ CHECKS: tuple[Check, ...] = (
             "--user-dir and note it (A-33).",
             _NEW_GAME,
             "Unpause for one month, then quit to desktop.",
-            "sae m0 check M0-2",
+            "Before the check, record the session: sae m0 init --game-version <v> --checksum <c> --plugins none   "
+            "(with a performance plugin, name it and add --error-filter on|off: does it drop repeated error.log "
+            "lines?)",
+            "sae m0 check M0-2   (the last line, MOD: ..., is the answer; it reads game.log, error.log and the "
+            "newest save)",
         ),
-        "{user_dir}/logs/error.log after a fresh launch",
-        "zero error.log lines mentioning sae",
+        "{user_dir}/logs/error.log after a fresh launch, and {game_log}",
+        "zero error.log lines mentioning sae. INCONCLUSIVE, not a pass, if game.log holds no SAE| line or a plugin's "
+        "error filter is recorded as on",
         "fix descriptor/load order; bisect by deleting common/ files until error.log is clean",
         True,
     ),
@@ -71,8 +76,9 @@ CHECKS: tuple[Check, ...] = (
             "(A-15: the game should truncate it; X-10: they should differ from the previous launch).",
             _NEW_GAME,
             "Unpause for 3 months at normal speed. If StarNet is enabled, confirm its monthly behaviour still "
-            "runs (A-14); otherwise record A-14 as skipped.",
-            "sae m0 check M0-3",
+            "runs (A-14); otherwise record A-14 as skipped. Then save: the check compares the newest save's date "
+            "with the last HB.",
+            "sae m0 check M0-3   (the last line, MOD: ..., is the answer; --save \"<file>\" picks another save)",
             "Save mid-month (not on the 1st), reload it once, play 1 month (A-35 is informational: "
             "hello_after_reload is expected no with mod 0.1.0), then check "
             "again: a reload to an earlier point starts a new session, so replayed months are not duplicates. "
@@ -81,7 +87,8 @@ CHECKS: tuple[Check, ...] = (
             "--value banner_differs=yes|no --value hello_after_reload=yes|no",
         ),
         "SAE| lines in {game_log}: prefix text, date token, names, one HB per month",
-        "HELLO and HB lines parse with the C1 parser; exactly one HB per game month; names resolved",
+        "HELLO and HB lines parse with the C1 parser; exactly one HB per game month; names resolved; a save written "
+        "this session (UNVERIFIED: told by game.log's [HH:MM:SS] stamp) is less than 2 game months past the last HB",
         "bucketed flags + constant strings; or autosave-only observation (no live log channel)",
         True,
     ),

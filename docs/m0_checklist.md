@@ -20,14 +20,22 @@ or not run) → the knobs are too weak for live adaptation; revisit defines and 
 
 ## A. Tests
 
+`check M0-2` and `check M0-3` both end with one answer: `MOD: ON`, `MOD: ON, with problems: ...`, `MOD: OFF, ...`
+(the mod never spoke) or `MOD: UNKNOWN, ...` (a log was not found). Record the session first with
+`sae m0 init` (`--plugins`, and `--error-filter on|off` when a plugin is named).
+
+The silence check reads the newest save (`check M0-3 --save` picks another). It judges only a save written this
+session, told from the first `[HH:MM:SS]` stamp in `game.log` (stamp format UNVERIFIED). When it cannot judge, the
+answer says `silence check not done` and M0-3 is judged without it.
+
 Tier: **core** = this weekend, required for go/no-go; **stretch** = this weekend if time allows; **later** =
 not this weekend (M1 or release gate). Result field: `m0_results/<id>.json` (`auto` and/or `manual`).
 
 | Test | Tier | What you do (full steps: `sae m0 steps <id>`) | Pass | Evidence | Fallback | Command |
 |---|---|---|---|---|---|---|
 | M0-1 | core | locate the StarNet Workshop folder | `str_var_ai_ship_data_factor_` present in a 4.x build | hook files, `supported_version` | vanilla profile only; fleet-size intent stays dropped | `check M0-1 --starnet-dir` |
-| M0-2 | core | copy the mod and staged `.mod` by hand, enable it last, start a game, quit | zero `error.log` lines mentioning sae | `logs/error.log` | fix descriptor/load order; bisect `common/` | `stage M0-2`, `check M0-2` |
-| M0-3 | core | new game, 3 months, check; then save, reload, 1 month, check again | HELLO + HB parse with the C1 parser; one HB per month; names resolved | `SAE|` lines, prefix, raw date token, names, UTF-8 errors | bucketed flags + constant strings; or autosave-only observation | `check M0-3`, `record M0-3` |
+| M0-2 | core | copy the mod and staged `.mod` by hand, enable it last, start a game, quit | zero `error.log` lines mentioning sae; INCONCLUSIVE (not a pass) if `game.log` holds no SAE line or a plugin's error filter is recorded as on | `logs/error.log`, `logs/game.log` | fix descriptor/load order; bisect `common/` | `stage M0-2`, `check M0-2` |
+| M0-3 | core | new game, 3 months, check; then save, reload, 1 month, check again | HELLO + HB parse with the C1 parser; one HB per month; names resolved; this session's newest save less than 2 months past the last HB | `SAE|` lines, prefix, raw date token, names, UTF-8 errors | bucketed flags + constant strings; or autosave-only observation | `check M0-3`, `record M0-3` |
 | M0-4 | core | tail while playing; pause within 2 days after a month starts | no multi-month batches; paused HB within 5 s | `M0-4.tail.jsonl`, paused delay | save channel only (log for acks) | `tail`, `record M0-4` |
 | M0-5 | core | play 12 months with an AI in contact; compare one fleet value with the UI | SNAP with numeric fleet power, sid ≥ 1, matches UI | SNAP lines | bucketed-flag emission | `check M0-5`, `record M0-5` |
 | M0-6 | core | stage `sae_in.ini`, copy it, console `run sae_in.ini`, play to next month | `ACK APPLIED/OK` for staged (sid, seq) | ACK line, stutter, opinion modifier | `event sae.2` with pre-staged globals; between-session only | `stage M0-6`, `check M0-6`, `record M0-6` |

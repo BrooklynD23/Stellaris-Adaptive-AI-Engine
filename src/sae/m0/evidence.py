@@ -12,6 +12,7 @@ import re
 import subprocess
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -38,6 +39,12 @@ _PADDED_DATE = re.compile(r"^\d+\.\d{2}\.\d{2}$")
 _SAMPLE = 5
 #: "sae" as a word or name prefix (sae_bridge, sae.0, sae_effects.txt), not inside other words.
 _SAE_WORD = re.compile(r"\bsae(?![a-z])", re.IGNORECASE)
+#: UNVERIFIED: game.log lines start with the local wall time as ``[HH:MM:SS]``.
+_STAMP = re.compile(r"^\ufeff?\[([01]\d|2[0-3]):([0-5]\d):([0-5]\d)\]")
+#: A save this many game months past the last heartbeat means the mod went silent. One month apart is fine
+#: (which of the autosave and the heartbeat comes first at a month boundary is UNVERIFIED).
+SILENT_MONTHS = 2
+META_TIMEOUT_S = 30.0
 
 
 @dataclass(frozen=True)
@@ -150,45 +157,220 @@ def check_starnet(starnet_dir: Path) -> Verdict:
     return Verdict("pass" if hits else "fail", evidence, (f"{len(hits)} file(s) contain {HOOK}",))
 
 
-def check_error_log(error_log: Path) -> Verdict:
-    """M0-2: zero ``error.log`` lines mentioning sae (A-01)."""
+def check_error_log(error_log: Path, game_log: Path | None = None, *, error_filter: str = "") -> Verdict:
+    """M0-2: zero ``error.log`` lines mentioning sae (A-01), from a mod that spoke in ``game.log``.
+
+    A switched-off mod logs no errors either, and a plugin's error filter (``error_filter="on"``) can hide them,
+    so neither case is a pass.
+    """
+    game_log = game_log or error_log.parent / "game.log"
+    mod_log = "missing"
+    if game_log.is_file():
+        try:
+            mod_log = "speaks" if scan_game_log(game_log).prefixes else "silent"
+        except OSError:
+            mod_log = "unreadable"
+    evidence: dict[str, object] = {"mod_log": mod_log, "error_filter": error_filter}
     if not error_log.is_file():
-        return Verdict("inconclusive", notes=(f"missing: {error_log} (launch the game once first)",))
-    lines = [ln for ln in error_log.read_text(encoding="utf-8", errors="replace").splitlines() if _SAE_WORD.search(ln)]
-    evidence: dict[str, object] = {"sae_error_lines": len(lines), "sample": lines[:_SAMPLE]}
-    return Verdict("pass" if not lines else "fail", evidence, (f"{len(lines)} error.log line(s) mention sae",))
+        evidence["missing"] = "error.log"
+        return Verdict("inconclusive", evidence, (f"missing: {error_log} (launch the game once first)",))
+    try:
+        text = error_log.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        evidence["unreadable"] = "error.log"
+        return Verdict("inconclusive", evidence, ("could not read error.log",))
+    lines = [ln for ln in text.splitlines() if _SAE_WORD.search(ln)]
+    evidence.update({"sae_error_lines": len(lines), "sample": lines[:_SAMPLE]})
+    notes = [f"{len(lines)} error.log line(s) mention sae"]
+    status: Status = "fail" if lines else "pass"
+    if not lines and mod_log != "speaks":
+        why = {"missing": "is missing", "silent": "has no SAE line", "unreadable": "could not be read"}[mod_log]
+        notes.append(f"game.log {why}, so zero errors proves nothing" + (": the mod never spoke"
+                     if mod_log != "unreadable" else ""))
+        status = "inconclusive"
+    elif not lines and error_filter == "on":
+        notes.append("the error filter is on (a plugin drops repeated error.log lines), so zero errors proves nothing")
+        status = "inconclusive"
+    return Verdict(status, evidence, tuple(notes))
 
 
-def check_log_channel(game_log: Path) -> Verdict:
-    """M0-3: HELLO and HB lines reach game.log, one HB per month, names resolved (A-02..A-42)."""
+def session_start(game_log: Path) -> float | None:
+    """When this game session began (epoch seconds), or None if game.log has no time stamp.
+
+    The first stamp is put on the day game.log was last written, or the day before if that would be later
+    (the session ran over midnight). Local time, like the stamp (UNVERIFIED).
+
+    Limit: across the autumn clock change the stamped hour happens twice, so the estimate can be an hour off.
+    """
+    with game_log.open(encoding="utf-8", errors="replace") as fh:
+        found = next((m for line in fh if (m := _STAMP.match(line))), None)
+    if found is None:
+        return None
+    end = datetime.fromtimestamp(game_log.stat().st_mtime).astimezone().replace(tzinfo=None)
+    hour, minute, second = (int(g) for g in found.groups())
+    start = end.replace(hour=hour, minute=minute, second=second, microsecond=0)
+    if start > end:
+        start -= timedelta(days=1)
+    return start.timestamp()
+
+
+def _months(date: str) -> int:
+    year, month = date.split(".")[:2]
+    return int(year) * 12 + int(month)
+
+
+def _save_date(parser_exe: Path, save: Path) -> str | None:
+    """The in-game date in ``save``'s meta entry (``--sections meta``, read-only), or None if unreadable."""
+    try:
+        code, out, _err, _wall = run_exe(parser_exe, ["parse", "--save", str(save), "--sections", "meta"],
+                                         META_TIMEOUT_S)
+        doc = PARSE_OUTPUT_ADAPTER.validate_python(json.loads(out))
+    except (OSError, subprocess.TimeoutExpired, ValueError):  # ValueError covers JSON, UTF-8 and validation
+        return None
+    return str(doc.meta.date) if code == 0 and isinstance(doc, ParseResult) else None
+
+
+def _ymd(date: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in date.split("."))
+
+
+def check_silence(
+    game_log: Path, beats: list[str], parser_exe: Path | None, save_dir: Path | None, save: Path | None,
+) -> tuple[str | None, str | None]:
+    """Compare the last heartbeat with the newest save: ``(went-silent message, why-not-checked)``.
+
+    ``beats`` holds every heartbeat date in the log, in order. Only a save written during this game session is
+    judged. If the save is well past the last heartbeat but an earlier one matches it, an older save was
+    reloaded or a second campaign played, so nothing is judged.
+    """
+    if not beats:
+        return None, "no heartbeat in game.log"
+    if parser_exe is None or not parser_exe.is_file():
+        return None, "sae-parse not found"
+    try:
+        newest = save is None
+        if save is None and save_dir is not None:
+            save = max((f for f in save_dir.rglob("*.sav") if f.is_file()), key=lambda f: f.stat().st_mtime,
+                       default=None)
+        if save is None or not save.is_file():
+            return None, "no save found"
+        start = session_start(game_log)
+        if start is None:
+            return None, "no time stamp in game.log"
+        if save.stat().st_mtime < start:
+            return None, f"the {'newest ' if newest else ''}save is older than this game session"
+    except OSError:
+        return None, "the save could not be read"
+    date = _save_date(parser_exe, save)
+    if date is None:
+        return None, "sae-parse could not read the save"
+    last_hb = beats[-1]
+    if _months(date) - _months(last_hb) < SILENT_MONTHS:
+        return None, None
+    matching = max((d for d in beats if _ymd(d) <= _ymd(date)), key=_ymd, default=None)
+    if matching is not None and _months(date) - _months(matching) < SILENT_MONTHS:
+        return None, "a save was reloaded or another campaign was played"
+    return f"the mod went silent: last heartbeat {last_hb}, save is at {date}", None
+
+
+def check_log_channel(
+    game_log: Path, *, parser_exe: Path | None = None, save_dir: Path | None = None, save: Path | None = None,
+) -> Verdict:
+    """M0-3: HELLO and HB lines reach game.log, one HB per month, names resolved (A-02..A-42).
+
+    Also fails when the newest save of this session is well past the last heartbeat (the mod went silent).
+    """
     if not game_log.is_file():
-        return Verdict("inconclusive", notes=(f"missing: {game_log}",))
-    scan = scan_game_log(game_log)
-    hb_count = len(_of(scan, HeartbeatRecord))
+        return Verdict("inconclusive", {"missing": "game.log"}, (f"missing: {game_log}",))
+    try:
+        scan = scan_game_log(game_log)
+    except OSError:
+        return Verdict("inconclusive", {"unreadable": "game.log"}, ("could not read game.log",))
+    hbs = [r for r in scan.records if isinstance(r, HeartbeatRecord)]
     dups = duplicate_heartbeats(scan.records)
     skipped = skipped_months(scan.records)
     # C1: a redacted PLYR stub carries no name (C6 §3), so only named records count here.
     names = [r.name for r in scan.records if isinstance(r, SnapRecord | PlayerRecord) and r.name is not None]
     hellos = _of(scan, HelloRecord)
+    unresolved = sum(1 for n in names if "[" in n)
+    silent, unchecked = check_silence(game_log, [str(r.date) for r in hbs], parser_exe, save_dir, save)
+    problems = [text for bad, text in (
+        (silent, silent),
+        (not hellos, "no HELLO"),
+        (not hbs, "no heartbeat"),
+        (dups, "a month has two heartbeats"),
+        (skipped, "a month has no heartbeat"),
+        (scan.bad_lines, f"{len(scan.bad_lines)} malformed line(s)"),
+        (unresolved, "unresolved names"),
+    ) if bad and text]
     evidence: dict[str, object] = {
+        "speaks": bool(scan.prefixes),
+        "problems": problems,
+        "silence_unchecked": unchecked,
         "sae_lines": len(scan.records),
         "hello": len(hellos),
-        "hb": hb_count,
+        "hb": len(hbs),
         "duplicate_hb_dates": dups[:_SAMPLE],
         "skipped_hb_months": skipped[:_SAMPLE],
         "bad_lines": list(scan.bad_lines[:_SAMPLE]),
         "prefix_sample": sorted(set(scan.prefixes))[:3],
         "raw_date_sample": list(scan.raw_dates[:3]),
         "dates_zero_padded": all(_PADDED_DATE.match(d) for d in scan.raw_dates) if scan.raw_dates else None,
-        "unresolved_names": sum(1 for n in names if "[" in n),
+        "unresolved_names": unresolved,
         "fallback_names": sum(1 for n in names if n == "?"),
         "utf8_decode_errors": scan.decode_errors,
         "mp_values": sorted({r.mp for r in hellos if isinstance(r, HelloRecord) and r.mp is not None}),
     }
-    ok = (bool(hellos) and hb_count > 0 and not dups and not skipped and not scan.bad_lines
-          and evidence["unresolved_names"] == 0)
-    notes = (f"{len(hellos)} HELLO, {hb_count} HB, {len(scan.bad_lines)} malformed SAE line(s)",)
-    return Verdict("pass" if ok else "fail", evidence, notes)
+    notes = [f"{len(hellos)} HELLO, {len(hbs)} HB, {len(scan.bad_lines)} malformed SAE line(s)"]
+    if silent:
+        notes.append(silent)
+    if unchecked:
+        notes.append(f"silence not checked: {unchecked}")
+    return Verdict("fail" if problems else "pass", evidence, tuple(notes))
+
+
+FILTER_PROBLEM = "M0-2 proves nothing while the error filter is on"
+
+
+@dataclass(frozen=True)
+class ModState:
+    """The one ON/OFF answer. ``fixed`` holds an OFF or UNKNOWN line; otherwise the mod is ON."""
+
+    fixed: str | None = None
+    problems: tuple[str, ...] = ()
+    unchecked: str | None = None
+
+    def line(self, extra: tuple[str, ...] = ()) -> str:
+        """The printed line, with ``extra`` problems added to an ON answer."""
+        if self.fixed:
+            return self.fixed
+        problems = list(dict.fromkeys((*self.problems, *extra)))
+        line = f"MOD: ON, with problems: {'; '.join(problems)}" if problems else "MOD: ON"
+        return f"{line} (silence check not done: {self.unchecked})" if self.unchecked else line
+
+
+def mod_state(m02: Verdict, m03: Verdict) -> ModState:
+    """Judge the mod from the M0-2 and M0-3 verdicts. Plain ``MOD: ON`` needs both to be a pass."""
+    if m03.evidence.get("missing"):
+        return ModState("MOD: UNKNOWN, because game.log was not found")
+    if m03.evidence.get("unreadable"):
+        return ModState("MOD: UNKNOWN, because game.log could not be read")
+    if m03.evidence.get("speaks") is False:
+        return ModState("MOD: OFF, because the mod never spoke (no SAE line in game.log)")
+    if m02.evidence.get("missing"):
+        return ModState("MOD: UNKNOWN, because error.log was not found")
+    if m02.evidence.get("unreadable"):
+        return ModState("MOD: UNKNOWN, because error.log could not be read")
+    problems: list[str] = []
+    if errors := m02.evidence.get("sae_error_lines"):
+        problems.append(f"{errors} error.log line(s) mention sae")
+    elif m02.status != "pass":
+        problems.append(FILTER_PROBLEM if m02.evidence.get("error_filter") == "on" else f"M0-2 is {m02.status}")
+    if m03.status != "pass":
+        found = m03.evidence.get("problems")
+        problems += found if isinstance(found, list) and found else [f"M0-3 is {m03.status}"]
+    unchecked = m03.evidence.get("silence_unchecked")
+    return ModState(None, tuple(problems), str(unchecked) if unchecked else None)
 
 
 def check_snapshots(game_log: Path) -> Verdict:

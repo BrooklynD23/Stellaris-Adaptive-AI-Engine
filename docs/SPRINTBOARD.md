@@ -17,6 +17,7 @@ designed, no code · NOT STARTED · BLOCKED = needs the game or the maintainer.
 | Wave 0 contracts C1-C10 | DONE | `contracts/`, `contracts/CHANGES.md` |
 | Teams T1-T9 (MVP, game-free) | DONE | `docs/status/T*.md` |
 | X2 M0 field kit | DONE, merged (PR #4, `f08681f`); not run on a game PC | `docs/status/ARCHITECTURE_alignment_review_4.md` |
+| M0 ON/OFF answer, plugins field, silence check | IN REVIEW (branch `feat/m0-on-off-verdict`, no pull request, 2026-12-29); not run on a game PC | `docs/handoff/FIRST_GAME_SESSION.md` |
 | X3 game-test harness | DONE, merged (PR #3); one real-save run on 23 November, 4 gates failed | `docs/handoff/deferred/X3.md` |
 | Dev dashboard | DONE, merged (PR #6) | `docs/status/DEVDASH_alignment_review.md` |
 | X4 tune, gate, policy scaffold | DONE (game checks deferred) | `docs/status/T9.md`, `docs/handoff/deferred/X4.md` |
